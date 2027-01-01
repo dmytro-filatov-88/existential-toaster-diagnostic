@@ -1,0 +1,2564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Existential Toaster Diagnostic</title>
+  <meta name="description" content="Run a high-stakes corporate diagnostic test on a burnt toaster that questions your life choices via dot-matrix printouts and blinking LED warning lights." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='20' width='48' height='34' rx='6' fill='%235a6068' stroke='%231b1d21' stroke-width='3'/%3E%3Cpath d='M16 20 V14 Q16 8 24 8 H40 Q48 8 48 14 V20' fill='%23b5834c' stroke='%232e1e0f' stroke-width='2.5'/%3E%3Cpath d='M22 14 L26 17 L32 12 L38 17 L42 14' fill='none' stroke='%231f140a' stroke-width='2.5' stroke-linecap='round'/%3E%3Crect x='14' y='27' width='36' height='12' rx='2' fill='%2323272d'/%3E%3Ccircle cx='21' cy='33' r='3' fill='%23ff3b30'/%3E%3Ccircle cx='32' cy='33' r='3' fill='%23ffb020'/%3E%3Ccircle cx='43' cy='33' r='3' fill='%2338e54d'/%3E%3Crect x='54' y='28' width='6' height='10' rx='2' fill='%23111'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg-lab: #16191e;
+      --bg-panel: #242931;
+      --bg-panel-hi: #2f3540;
+      --bg-inset: #13161a;
+      --bezel-steel: #555c66;
+      --border-dark: #0c0e11;
+      --text-main: #e6e4dc;
+      --text-dim: #9299a4;
+      --amber: #ffb020;
+      --red: #ff3b30;
+      --green: #38e54d;
+      --cyan: #48dbfb;
+      --paper-cream: #f4f3ea;
+      --paper-greenbar: #dff0d8;
+      --ink-matrix: #232a27;
+      --font-ui: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "Courier New", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      font-family: var(--font-ui);
+      background: var(--bg-lab);
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    /* Subtle corporate lab grid */
+    .lab-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-color: var(--bg-lab);
+      background-image:
+        radial-gradient(circle at 30% 25%, rgba(255, 176, 32, 0.08), transparent 55%),
+        radial-gradient(circle at 80% 75%, rgba(72, 219, 251, 0.06), transparent 55%),
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+      transition: filter 0.6s ease;
+    }
+
+    body.enlightened .lab-backdrop {
+      background-image:
+        radial-gradient(circle at 50% 45%, rgba(255, 215, 100, 0.22), rgba(72, 219, 251, 0.14) 45%, transparent 72%),
+        linear-gradient(rgba(255, 225, 140, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 225, 140, 0.06) 1px, transparent 1px);
+    }
+
+    .alarm-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle at center, transparent 48%, rgba(255, 40, 30, 0.38) 100%);
+      transition: opacity 0.15s ease;
+    }
+
+    body.alarm-active .alarm-overlay {
+      animation: alarmStrobe 0.45s infinite alternate;
+    }
+
+    @keyframes alarmStrobe {
+      from { opacity: 0.12; }
+      to { opacity: 0.88; }
+    }
+
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    /* Main App Layout */
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    /* Top HUD */
+    .hud-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      background: linear-gradient(180deg, #2d333d 0%, #1d2128 100%);
+      border-bottom: 3px solid var(--border-dark);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .asset-badge {
+      padding: 5px 9px;
+      background: #14171c;
+      border: 1px solid #444b57;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      cursor: pointer;
+      box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.8);
+      transition: border-color 0.2s, transform 0.1s;
+    }
+
+    .asset-badge:active {
+      transform: scale(0.96);
+    }
+
+    .brand-titles h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #f4f2eb;
+    }
+
+    .brand-titles .subtitle {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 1px;
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 4px;
+      background: var(--bg-inset);
+      border: 1px solid #353b45;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #cfd5df;
+    }
+
+    .led {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #2b3038;
+      border: 1px solid #0e1013;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8);
+      flex-shrink: 0;
+      transition: background 0.15s, box-shadow 0.15s;
+    }
+
+    .led.green.on {
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green), inset 0 -1px 2px rgba(0, 0, 0, 0.35);
+    }
+
+    .led.amber.on {
+      background: var(--amber);
+      box-shadow: 0 0 9px var(--amber), inset 0 -1px 2px rgba(0, 0, 0, 0.35);
+    }
+
+    .led.red.on {
+      background: var(--red);
+      box-shadow: 0 0 10px var(--red), inset 0 -1px 2px rgba(0, 0, 0, 0.35);
+    }
+
+    .led.cyan.on {
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+    }
+
+    .led.blink {
+      animation: ledBlink 0.55s steps(2, start) infinite;
+    }
+
+    @keyframes ledBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.22; }
+    }
+
+    .hud-btn {
+      padding: 6px 11px;
+      border-radius: 4px;
+      border: 1px solid #4d5563;
+      background: linear-gradient(180deg, #3c434f 0%, #272c35 100%);
+      color: #f0eee6;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    .hud-btn:hover {
+      border-color: #6f7a8e;
+    }
+
+    .hud-btn:active {
+      transform: translateY(1px);
+    }
+
+    .hud-btn.muted {
+      color: #ff8e88;
+      border-color: #6b3131;
+    }
+
+    /* Workbench Grid */
+    .workbench {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(320px, 1.05fr) minmax(320px, 1fr);
+      gap: 16px;
+      padding: 16px;
+      align-items: stretch;
+    }
+
+    .left-column {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    /* Panel Framing */
+    .panel {
+      background: linear-gradient(180deg, var(--bg-panel-hi) 0%, var(--bg-panel) 100%);
+      border: 2px solid #101216;
+      border-radius: 10px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 8px 24px rgba(0, 0, 0, 0.45);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .panel-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 12px;
+      background: #1a1e24;
+      border-bottom: 1px solid #101216;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: #b7bec9;
+      text-transform: uppercase;
+    }
+
+    .screw {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #8a929e, #373c44);
+      border: 1px solid #111;
+      position: relative;
+      display: inline-block;
+    }
+
+    .screw::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 1px;
+      right: 1px;
+      height: 1.5px;
+      background: #181a1e;
+      transform: rotate(-28deg);
+    }
+
+    /* Toaster Stage */
+    .toaster-stage {
+      padding: 18px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      background:
+        radial-gradient(ellipse at 50% 62%, rgba(255, 130, 40, 0.09), transparent 65%),
+        linear-gradient(180deg, #272c35 0%, #1c2026 100%);
+    }
+
+    /* LED Warning Harness Strip */
+    .led-harness {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+      background: #121519;
+      border: 1px solid #353b46;
+      border-radius: 6px;
+      padding: 7px 8px;
+    }
+
+    .led-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      text-align: center;
+    }
+
+    .led-cell span {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      line-height: 1.15;
+      letter-spacing: 0.04em;
+      color: #9ba3b0;
+      text-transform: uppercase;
+    }
+
+    /* Burnt Retro Toaster Unit */
+    .toaster-rig {
+      position: relative;
+      width: 100%;
+      max-width: 390px;
+      height: 235px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 14px;
+    }
+
+    /* Braided umbilical cable going toward console */
+    .umbilical-cable {
+      position: absolute;
+      bottom: 4px;
+      left: 10px;
+      width: 82px;
+      height: 28px;
+      border-bottom: 6px dashed #111;
+      border-left: 6px solid #2b3038;
+      border-radius: 0 0 0 22px;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+
+    .toaster-body-wrap {
+      position: relative;
+      width: 260px;
+      height: 168px;
+      transition: transform 0.08s ease;
+    }
+
+    .toaster-body-wrap.rattling {
+      animation: rattle 0.12s infinite;
+    }
+
+    @keyframes rattle {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(-1.5px, 1px) rotate(-0.5deg); }
+      50% { transform: translate(1.5px, -1px) rotate(0.5deg); }
+      75% { transform: translate(-1px, -1px) rotate(-0.3deg); }
+      100% { transform: translate(0, 0) rotate(0deg); }
+    }
+
+    body.enlightened .toaster-body-wrap {
+      animation: floatSoul 2.8s ease-in-out infinite;
+      filter: drop-shadow(0 0 18px rgba(255, 215, 100, 0.55));
+    }
+
+    @keyframes floatSoul {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-9px); }
+    }
+
+    /* Toast Slices */
+    .toast-slots-layer {
+      position: absolute;
+      top: -54px;
+      left: 30px;
+      width: 184px;
+      height: 74px;
+      overflow: hidden;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .toast-slice {
+      position: absolute;
+      bottom: -8px;
+      width: 74px;
+      height: 66px;
+      border-radius: 14px 14px 4px 4px;
+      background: linear-gradient(180deg, #e7c083 0%, #c8914b 65%, #9d682b 100%);
+      border: 4px solid #6b4319;
+      box-shadow: inset 0 0 12px rgba(45, 22, 4, 0.45);
+      transition: transform 0.24s cubic-bezier(0.22, 1.45, 0.36, 1), filter 0.35s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .toast-slice.left { left: 10px; }
+    .toast-slice.right { right: 10px; }
+
+    .toast-slice.depressed {
+      transform: translateY(42px);
+      transition: transform 0.12s ease-in;
+    }
+
+    .toast-slice.popped {
+      transform: translateY(-10px) rotate(-2deg);
+    }
+
+    .toast-slice.right.popped {
+      transform: translateY(-12px) rotate(3deg);
+    }
+
+    .toast-face {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 900;
+      color: rgba(35, 16, 4, 0.78);
+      letter-spacing: 1px;
+      line-height: 1;
+    }
+
+    .toast-char-overlay {
+      position: absolute;
+      inset: 0;
+      border-radius: 10px 10px 2px 2px;
+      background: radial-gradient(circle at 50% 45%, rgba(20, 12, 6, 0.92) 0%, rgba(35, 20, 8, 0.75) 60%, transparent 95%);
+      opacity: 0.35;
+      transition: opacity 0.3s ease;
+    }
+
+    /* Toaster Main Chassis */
+    .toaster-chassis {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      height: 150px;
+      border-radius: 26px 26px 10px 10px;
+      background:
+        radial-gradient(ellipse at 32% 16%, rgba(18, 12, 8, 0.78) 0%, rgba(22, 16, 10, 0.25) 36%, transparent 55%),
+        radial-gradient(ellipse at 70% 24%, rgba(14, 10, 8, 0.68) 0%, transparent 40%),
+        linear-gradient(135deg, #c9c7bd 0%, #98978d 34%, #6a6b67 74%, #444643 100%);
+      border: 3px solid #1b1e23;
+      box-shadow:
+        inset 0 4px 8px rgba(255, 255, 255, 0.38),
+        inset 0 -10px 18px rgba(0, 0, 0, 0.52),
+        0 14px 26px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+    }
+
+    /* Top Rim & Glowing Slots */
+    .toaster-top-deck {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 28px;
+      background: linear-gradient(180deg, #3c3e3c 0%, #1d1e20 100%);
+      border-bottom: 2px solid #0e1012;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 0 28px;
+    }
+
+    .slot-aperture {
+      width: 78px;
+      height: 12px;
+      border-radius: 4px;
+      background: #0a0909;
+      border: 1px solid #484a4f;
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 2px 6px #000;
+    }
+
+    .coil-glow {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, #ff3300, #ff8800, #ff3300);
+      opacity: 0.08;
+      transition: opacity 0.25s ease;
+    }
+
+    .toaster-body-wrap.heating .coil-glow {
+      opacity: 0.92;
+      animation: coilPulse 0.4s infinite alternate;
+    }
+
+    @keyframes coilPulse {
+      from { filter: brightness(0.85); }
+      to { filter: brightness(1.35); }
+    }
+
+    /* Scorch decals & Corporate Emblem */
+    .scorch-mark {
+      position: absolute;
+      top: 28px;
+      left: 42px;
+      width: 85px;
+      height: 46px;
+      background: radial-gradient(ellipse at 50% 0%, rgba(16, 10, 6, 0.85), rgba(45, 25, 10, 0.35) 55%, transparent 78%);
+      pointer-events: none;
+    }
+
+    .scorch-mark.right {
+      left: auto;
+      right: 46px;
+      width: 68px;
+      height: 36px;
+    }
+
+    .toaster-badge {
+      position: absolute;
+      top: 46px;
+      left: 22px;
+      padding: 4px 8px;
+      background: #1b1e23;
+      border: 1px solid #7c786c;
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      color: #e8d5a8;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+
+    .toaster-voltage-plate {
+      position: absolute;
+      top: 46px;
+      right: 22px;
+      padding: 4px 7px;
+      background: #2b2218;
+      border: 1px solid #a87d32;
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--amber);
+    }
+
+    /* Diagnostic Sensor Probe Clamp on Toaster Side */
+    .sensor-clamp {
+      position: absolute;
+      left: -14px;
+      top: 66px;
+      width: 24px;
+      height: 34px;
+      background: #22262e;
+      border: 2px solid #0e1013;
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-around;
+      padding: 4px 0;
+    }
+
+    /* Toaster Built-in Crumb Tray */
+    .crumb-tray-drawer {
+      position: absolute;
+      bottom: 4px;
+      left: 26px;
+      right: 26px;
+      height: 22px;
+      background: linear-gradient(180deg, #4b4f56 0%, #2d3036 100%);
+      border: 2px solid #141619;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      cursor: pointer;
+      transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
+      z-index: 4;
+    }
+
+    .crumb-tray-drawer.pulled {
+      transform: translateY(15px);
+      background: linear-gradient(180deg, #5d4d3a 0%, #372d22 100%);
+    }
+
+    .crumb-tray-label {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: #d6d4cb;
+      letter-spacing: 0.05em;
+    }
+
+    .crumb-meter-mini {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--amber);
+    }
+
+    /* Interactive Toaster Lever */
+    .lever-track {
+      position: absolute;
+      right: -28px;
+      top: 34px;
+      width: 30px;
+      height: 110px;
+      background: #171a1f;
+      border: 2px solid #0d0f12;
+      border-radius: 6px;
+      z-index: 5;
+      display: flex;
+      justify-content: center;
+    }
+
+    .lever-slot {
+      width: 6px;
+      height: 86px;
+      margin-top: 10px;
+      background: #07080a;
+      border-radius: 3px;
+    }
+
+    .lever-knob {
+      position: absolute;
+      top: 10px;
+      left: -6px;
+      width: 44px;
+      height: 24px;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #3c424d 0%, #1c1f24 100%);
+      border: 2px solid #0a0b0d;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      cursor: grab;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 8px;
+      font-weight: 800;
+      color: var(--amber);
+      transition: top 0.14s ease-out;
+    }
+
+    .lever-knob:active {
+      cursor: grabbing;
+    }
+
+    .lever-knob.locked {
+      top: 72px;
+      background: linear-gradient(180deg, #993224 0%, #5e1b13 100%);
+      color: #fff;
+    }
+
+    /* Telemetry Oscilloscope Strip */
+    .telemetry-bar {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .scope-box {
+      background: #0b1411;
+      border: 2px solid #1b2420;
+      border-radius: 6px;
+      padding: 6px;
+      box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.85);
+    }
+
+    #scope-canvas {
+      display: block;
+      width: 100%;
+      height: 46px;
+    }
+
+    .metric-readouts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .metric-card {
+      background: #101318;
+      border: 1px solid #303641;
+      border-radius: 5px;
+      padding: 5px 8px;
+    }
+
+    .metric-card .lbl {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: #828b99;
+      text-transform: uppercase;
+    }
+
+    .metric-card .val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--amber);
+      margin-top: 2px;
+    }
+
+    /* Diagnostic Control Console */
+    .console-body {
+      padding: 14px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+
+    /* Rotary Browning Regret Dial */
+    .dial-module {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #181c22;
+      border: 1px solid #353b45;
+      border-radius: 8px;
+    }
+
+    .dial-title {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #c8ced8;
+      text-align: center;
+    }
+
+    .dial-outer {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    .dial-ticks {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .dial-tick-num {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      color: #8c95a3;
+      transform: translate(-50%, -50%);
+    }
+
+    .dial-tick-num.max11 {
+      color: #ff5b52;
+      font-weight: 900;
+    }
+
+    .dial-knob {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #4d5461, #22262d 70%, #14171b 100%);
+      border: 3px solid #0e1014;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.6), inset 0 1px 2px rgba(255, 255, 255, 0.25);
+      position: relative;
+      cursor: grab;
+      transition: transform 0.08s ease-out;
+    }
+
+    .dial-knob:active {
+      cursor: grabbing;
+    }
+
+    .dial-pointer {
+      position: absolute;
+      top: 7px;
+      left: 50%;
+      width: 4px;
+      height: 18px;
+      margin-left: -2px;
+      background: var(--amber);
+      border-radius: 2px;
+      box-shadow: 0 0 6px var(--amber);
+    }
+
+    .dial-readout {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--amber);
+      background: #0e1115;
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid #303640;
+      min-width: 108px;
+      text-align: center;
+    }
+
+    .dial-step-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .mini-btn {
+      padding: 3px 9px;
+      border-radius: 4px;
+      border: 1px solid #49515e;
+      background: #2b313b;
+      color: #e6e4dc;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mini-btn:active {
+      transform: translateY(1px);
+    }
+
+    /* Switches & Big Action Buttons */
+    .controls-right {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .switches-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .toggle-card {
+      background: #171b21;
+      border: 1px solid #343a44;
+      border-radius: 6px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.15s;
+    }
+
+    .toggle-card:hover {
+      border-color: #535d6e;
+    }
+
+    .toggle-label {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #b7beca;
+      text-transform: uppercase;
+      line-height: 1.2;
+    }
+
+    .rocker-switch {
+      width: 44px;
+      height: 24px;
+      border-radius: 12px;
+      background: #0d0f13;
+      border: 2px solid #3b424e;
+      position: relative;
+      transition: background 0.18s;
+    }
+
+    .rocker-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #d7d5cc, #8d8c85);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+      transition: transform 0.18s cubic-bezier(0.2, 1.3, 0.4, 1);
+    }
+
+    .toggle-card.active .rocker-switch {
+      background: #2f2310;
+      border-color: var(--amber);
+    }
+
+    .toggle-card.active .rocker-thumb {
+      transform: translateX(20px);
+      background: linear-gradient(180deg, #ffd070, #e58e12);
+    }
+
+    .toggle-state {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: #7d8594;
+    }
+
+    .toggle-card.active .toggle-state {
+      color: var(--amber);
+    }
+
+    /* Action Buttons Row */
+    .actions-row {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-diagnostic {
+      padding: 12px 10px;
+      border-radius: 7px;
+      border: 2px solid #120d08;
+      background: linear-gradient(180deg, #ff7a29 0%, #c7410c 100%);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow:
+        0 4px 0 #6e1e04,
+        0 6px 16px rgba(255, 90, 20, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.4);
+      transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+    }
+
+    .btn-diagnostic:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #6e1e04, 0 2px 6px rgba(255, 90, 20, 0.3);
+    }
+
+    .btn-diagnostic.running {
+      background: linear-gradient(180deg, #ffb020 0%, #c87600 100%);
+      box-shadow: 0 4px 0 #6a3d00, 0 0 18px rgba(255, 176, 32, 0.45);
+    }
+
+    .btn-secondary {
+      padding: 10px 8px;
+      border-radius: 7px;
+      border: 2px solid #111318;
+      background: linear-gradient(180deg, #434a57 0%, #2b303a 100%);
+      color: #ebe9e1;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #15181d, inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    .btn-secondary:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #15181d;
+    }
+
+    /* Secret Calibration Screw + DIP Strip */
+    .secret-calibration-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      background: #13161b;
+      border-top: 1px solid #0e1013;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: #6b7380;
+    }
+
+    .pinhole-btn {
+      background: #0d0f13;
+      border: 1px dashed #404754;
+      color: #8c94a2;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .pinhole-btn:hover {
+      color: var(--amber);
+      border-color: var(--amber);
+    }
+
+    /* Dot-Matrix Printer Panel */
+    .printer-panel {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 470px;
+    }
+
+    .printer-hardware {
+      padding: 12px 14px 10px;
+      background: linear-gradient(180deg, #b8b3a4 0%, #989385 100%);
+      border-bottom: 3px solid #2b2a25;
+      color: #202124;
+      position: relative;
+    }
+
+    .printer-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .printer-brand {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: #1f2226;
+    }
+
+    .printer-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .printer-btn {
+      padding: 5px 9px;
+      border-radius: 4px;
+      border: 1px solid #4d4a42;
+      background: linear-gradient(180deg, #e7e4d8 0%, #c7c2b3 100%);
+      color: #1e2022;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #6b675c;
+    }
+
+    .printer-btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 #6b675c;
+    }
+
+    /* Printhead Rail */
+    .printhead-rail {
+      position: relative;
+      height: 22px;
+      background: #23262b;
+      border-radius: 4px;
+      border: 1px solid #121417;
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      overflow: hidden;
+    }
+
+    .rail-bar {
+      width: 100%;
+      height: 4px;
+      background: linear-gradient(180deg, #b8bec7, #686e77);
+      border-radius: 2px;
+    }
+
+    .printhead-carriage {
+      position: absolute;
+      top: 2px;
+      left: 10px;
+      width: 34px;
+      height: 16px;
+      background: linear-gradient(180deg, #4b525e, #242830);
+      border: 1px solid #0e1013;
+      border-radius: 3px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+      transition: left 0.05s linear;
+    }
+
+    .printhead-carriage::after {
+      content: "";
+      position: absolute;
+      bottom: -2px;
+      left: 12px;
+      width: 10px;
+      height: 4px;
+      background: #ffb020;
+      border-radius: 1px;
+    }
+
+    /* Green-Bar Tractor Paper Feed */
+    .paper-well {
+      flex: 1;
+      background: #171a1f;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .paper-sheet {
+      flex: 1;
+      overflow-y: auto;
+      background-color: var(--paper-cream);
+      background-image:
+        repeating-linear-gradient(
+          180deg,
+          var(--paper-cream) 0px,
+          var(--paper-cream) 24px,
+          var(--paper-greenbar) 24px,
+          var(--paper-greenbar) 48px
+        );
+      border-left: 18px dotted #282d35;
+      border-right: 18px dotted #282d35;
+      border-radius: 3px;
+      padding: 14px 16px;
+      color: var(--ink-matrix);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.5;
+      box-shadow:
+        inset 0 8px 14px rgba(0, 0, 0, 0.14),
+        0 4px 18px rgba(0, 0, 0, 0.5);
+      user-select: text;
+      -webkit-user-select: text;
+      scroll-behavior: smooth;
+    }
+
+    .paper-sheet::-webkit-scrollbar {
+      width: 8px;
+    }
+    .paper-sheet::-webkit-scrollbar-thumb {
+      background: rgba(35, 42, 39, 0.35);
+      border-radius: 4px;
+    }
+
+    .slip-entry {
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 2px dashed rgba(35, 42, 39, 0.32);
+    }
+
+    .slip-entry.cosmic {
+      background: rgba(255, 224, 110, 0.28);
+      padding: 10px;
+      border: 2px double #7c5800;
+      border-radius: 4px;
+    }
+
+    .slip-line {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .slip-line.bold {
+      font-weight: 900;
+    }
+
+    .slip-line.warn {
+      color: #8f1b14;
+      font-weight: 800;
+    }
+
+    .slip-line.verdict {
+      color: #103b25;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .cursor-caret {
+      display: inline-block;
+      width: 8px;
+      height: 13px;
+      background: var(--ink-matrix);
+      vertical-align: middle;
+      animation: caretBlink 0.6s steps(2, start) infinite;
+    }
+
+    @keyframes caretBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    /* Responsive Mobile Layout */
+    @media (max-width: 920px) {
+      .workbench {
+        grid-template-columns: 1fr;
+        padding: 10px;
+        gap: 12px;
+      }
+      .printer-panel {
+        min-height: 360px;
+        max-height: 58dvh;
+      }
+      .console-body {
+        grid-template-columns: 1fr;
+      }
+      .dial-module {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      .toaster-rig {
+        height: 215px;
+      }
+      .toaster-body-wrap {
+        transform: scale(0.92);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .hud-header {
+        padding: 8px 10px;
+      }
+      .brand-titles h1 {
+        font-size: 14px;
+      }
+      .actions-row {
+        grid-template-columns: 1fr;
+      }
+      .switches-row {
+        grid-template-columns: 1fr;
+      }
+      .toggle-card {
+        flex-direction: row;
+        justify-content: space-between;
+        padding: 8px 10px;
+      }
+      .led-harness {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="lab-backdrop"></div>
+  <div class="alarm-overlay"></div>
+  <canvas id="fx-canvas"></canvas>
+
+  <div class="app-shell">
+    <!-- Top Industrial HUD -->
+    <header class="hud-header">
+      <div class="brand-block">
+        <div class="asset-badge" id="asset-badge" title="Click for asset telemetry">UNIT #TOAST-404B</div>
+        <div class="brand-titles">
+          <h1>Existential Toaster Diagnostic</h1>
+          <div class="subtitle">CORP-LABS // APPLIANCE PSYCHIATRY &amp; THERMAL AUDIT RIG v4.2</div>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <div class="status-pill">
+          <span class="led green on" id="hud-pwr-led"></span>
+          <span id="hud-state-text">IDLE // STANDBY</span>
+        </div>
+        <div class="status-pill">
+          <span class="led amber" id="hud-audit-led"></span>
+          <span>AUDITS: <strong id="audit-count">0</strong></span>
+        </div>
+        <button class="hud-btn" id="mute-btn" type="button">
+          <span id="mute-icon">🔊</span>
+          <span id="mute-label">AUDIO ON</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workbench -->
+    <main class="workbench">
+      <!-- Left Column: Burnt Toaster + Control Console -->
+      <section class="left-column">
+        <!-- Toaster Specimen Rig -->
+        <div class="panel">
+          <div class="panel-bar">
+            <span><span class="screw"></span> SPECIMEN BAY A: SCORCHED 2-SLICE CHASSIS</span>
+            <span id="specimen-status">TEMP: 42°C</span>
+          </div>
+
+          <div class="toaster-stage">
+            <!-- Blinking LED Warning Array -->
+            <div class="led-harness" aria-label="Diagnostic LED Array">
+              <div class="led-cell">
+                <div class="led red" id="led-crumb"></div>
+                <span>CRUMB<br/>TRAUMA</span>
+              </div>
+              <div class="led-cell">
+                <div class="led amber" id="led-dread"></div>
+                <span>DREAD<br/>INDEX</span>
+              </div>
+              <div class="led-cell">
+                <div class="led red" id="led-regret"></div>
+                <span>REGRET<br/>OVERLOAD</span>
+              </div>
+              <div class="led-cell">
+                <div class="led green on" id="led-fuse"></div>
+                <span>THERMAL<br/>FUSE</span>
+              </div>
+              <div class="led-cell">
+                <div class="led cyan" id="led-soul"></div>
+                <span>ISO-9001<br/>SOUL</span>
+              </div>
+            </div>
+
+            <!-- Interactive Burnt Toaster -->
+            <div class="toaster-rig">
+              <div class="umbilical-cable"></div>
+              <div class="toaster-body-wrap" id="toaster-wrap">
+                <div class="toast-slots-layer">
+                  <div class="toast-slice left popped" id="toast-left">
+                    <div class="toast-char-overlay" id="char-left"></div>
+                    <div class="toast-face" id="face-left">• _ •</div>
+                  </div>
+                  <div class="toast-slice right popped" id="toast-right">
+                    <div class="toast-char-overlay" id="char-right"></div>
+                    <div class="toast-face" id="face-right">• _ •</div>
+                  </div>
+                </div>
+
+                <div class="toaster-chassis">
+                  <div class="toaster-top-deck">
+                    <div class="slot-aperture"><div class="coil-glow"></div></div>
+                    <div class="slot-aperture"><div class="coil-glow"></div></div>
+                  </div>
+                  <div class="scorch-mark"></div>
+                  <div class="scorch-mark right"></div>
+
+                  <button class="toaster-badge" id="toaster-emblem" type="button" title="Scorched Warranty Plate">
+                    SUNBEAM-VOID MK.II
+                  </button>
+                  <div class="toaster-voltage-plate" id="voltage-plate">110V // CHARRED</div>
+
+                  <div class="sensor-clamp">
+                    <div class="led red on blink" style="width:6px;height:6px;"></div>
+                    <div class="led amber on" style="width:6px;height:6px;"></div>
+                  </div>
+
+                  <div class="crumb-tray-drawer" id="crumb-tray" role="button" tabindex="0" title="Click to inspect or toggle Crumb Tray">
+                    <span class="crumb-tray-label">CRUMB TRAY [INSPECT]</span>
+                    <span class="crumb-meter-mini" id="crumb-pct">78% REGRETS</span>
+                  </div>
+                </div>
+
+                <!-- Interactive Lever -->
+                <div class="lever-track" id="lever-track" title="Drag down or click lever to toast">
+                  <div class="lever-slot"></div>
+                  <div class="lever-knob" id="lever-knob">PUSH</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Oscilloscope & Telemetry -->
+            <div class="telemetry-bar">
+              <div class="scope-box">
+                <canvas id="scope-canvas" width="280" height="46"></canvas>
+              </div>
+              <div class="metric-readouts">
+                <div class="metric-card">
+                  <div class="lbl">COIL TEMP</div>
+                  <div class="val" id="val-temp">42°C</div>
+                </div>
+                <div class="metric-card">
+                  <div class="lbl">DREAD LEVEL</div>
+                  <div class="val" id="val-dread">34%</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Corporate Control Console -->
+        <div class="panel">
+          <div class="panel-bar">
+            <span><span class="screw"></span> DIAGNOSTIC CONTROL DECK</span>
+            <span id="voltage-readout">BUS: 110V AC</span>
+          </div>
+
+          <div class="console-body">
+            <!-- Rotary Browning Regret Dial -->
+            <div class="dial-module">
+              <div class="dial-title">BROWNING REGRET DIAL</div>
+              <div class="dial-outer" id="dial-outer">
+                <div class="dial-ticks" id="dial-ticks"></div>
+                <div class="dial-knob" id="dial-knob" role="slider" aria-valuemin="1" aria-valuemax="11" aria-valuenow="6" tabindex="0">
+                  <div class="dial-pointer"></div>
+                </div>
+              </div>
+              <div class="dial-readout" id="dial-readout">LVL 6 // MILD DREAD</div>
+              <div class="dial-step-btns">
+                <button class="mini-btn" id="dial-minus" type="button">-</button>
+                <button class="mini-btn" id="dial-plus" type="button">+</button>
+              </div>
+            </div>
+
+            <!-- Toggles & Big Diagnostic Trigger -->
+            <div class="controls-right">
+              <div class="switches-row">
+                <div class="toggle-card active" id="sw-crumb" role="switch" aria-checked="true" tabindex="0">
+                  <div class="toggle-label">CRUMB TRAUMA SENSOR</div>
+                  <div class="rocker-switch"><div class="rocker-thumb"></div></div>
+                  <div class="toggle-state" id="sw-crumb-state">ARMED</div>
+                </div>
+
+                <div class="toggle-card" id="sw-honesty" role="switch" aria-checked="false" tabindex="0">
+                  <div class="toggle-label">CAREER AUDIT MODE</div>
+                  <div class="rocker-switch"><div class="rocker-thumb"></div></div>
+                  <div class="toggle-state" id="sw-honesty-state">DENIAL</div>
+                </div>
+
+                <div class="toggle-card" id="sw-voltage" role="switch" aria-checked="false" tabindex="0">
+                  <div class="toggle-label">HIGH-VOLTAGE DREAD</div>
+                  <div class="rocker-switch"><div class="rocker-thumb"></div></div>
+                  <div class="toggle-state" id="sw-voltage-state">110V</div>
+                </div>
+              </div>
+
+              <div class="actions-row">
+                <button class="btn-diagnostic" id="run-diag-btn" type="button">
+                  ▶ RUN DIAGNOSTIC
+                </button>
+                <button class="btn-secondary" id="eject-btn" type="button">
+                  ⏏ EJECT TOAST
+                </button>
+                <button class="btn-secondary" id="purge-btn" type="button">
+                  🧹 PURGE CRUMBS
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="secret-calibration-strip">
+            <span>HINT: DIAL 11 + HONESTY + 240V = FULL AUDIT</span>
+            <button class="pinhole-btn" id="pinhole-btn" type="button">CALIBRATION PINHOLE [0/3]</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Dot-Matrix Printer -->
+      <section class="right-column">
+        <div class="panel printer-panel">
+          <div class="panel-bar">
+            <span><span class="screw"></span> EPSON-DREAD LX-800 DOT-MATRIX</span>
+            <span id="printer-status">READY // PAPER OK</span>
+          </div>
+
+          <div class="printer-hardware">
+            <div class="printer-top-row">
+              <div class="printer-brand">CORP-MATRIX 9-PIN DIAGNOSTIC FEED</div>
+              <div class="printer-actions">
+                <button class="printer-btn" id="feed-btn" type="button">LINE FEED</button>
+                <button class="printer-btn" id="tear-btn" type="button">✂ TEAR SLIP</button>
+              </div>
+            </div>
+            <div class="printhead-rail">
+              <div class="rail-bar"></div>
+              <div class="printhead-carriage" id="printhead"></div>
+            </div>
+          </div>
+
+          <div class="paper-well">
+            <div class="paper-sheet" id="paper-sheet" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // =========================================================================
+      // PROCEDURAL WEB AUDIO ENGINE (Zero external assets)
+      // =========================================================================
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.humOsc = null;
+          this.humGain = null;
+          this.noiseBuffer = null;
+        }
+
+        ensureContext() {
+          if (this.muted) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            this.ctx = new AudioCtx();
+            this._buildNoiseBuffer();
+          }
+          if (this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        _buildNoiseBuffer() {
+          if (!this.ctx) return;
+          const length = this.ctx.sampleRate * 1.5;
+          const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < length; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          this.noiseBuffer = buffer;
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          if (this.muted && this.humGain && this.ctx) {
+            this.humGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.04);
+          }
+          return this.muted;
+        }
+
+        playRelayClunk(pitch = 160) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(pitch, now);
+          osc.frequency.exponentialRampToValueAtTime(48, now + 0.065);
+          gain.gain.setValueAtTime(0.24, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.075);
+
+          if (this.noiseBuffer) {
+            const src = ctx.createBufferSource();
+            src.buffer = this.noiseBuffer;
+            const bp = ctx.createBiquadFilter();
+            bp.type = "bandpass";
+            bp.frequency.value = 1400;
+            bp.Q.value = 2.4;
+            const ng = ctx.createGain();
+            ng.gain.setValueAtTime(0.16, now);
+            ng.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+            src.connect(bp).connect(ng).connect(ctx.destination);
+            src.start(now);
+            src.stop(now + 0.04);
+          }
+        }
+
+        playDialTick(level) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(420 + level * 52, now);
+          osc.frequency.exponentialRampToValueAtTime(190, now + 0.025);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.032);
+        }
+
+        playSpringPop() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+
+          // Mechanical latch release clack + metallic spring twang
+          this.playRelayClunk(240);
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(175, now);
+          osc.frequency.exponentialRampToValueAtTime(410, now + 0.09);
+          osc.frequency.exponentialRampToValueAtTime(220, now + 0.34);
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.value = 680;
+          filter.Q.value = 4.2;
+
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+          osc.connect(filter).connect(gain).connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.38);
+        }
+
+        playBeep(freq = 880, dur = 0.09, type = "square", vol = 0.08) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.01);
+        }
+
+        playDotMatrixPin(pan = 0) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "square";
+          const f = 1050 + Math.random() * 650;
+          osc.frequency.setValueAtTime(f, now);
+          osc.frequency.exponentialRampToValueAtTime(f * 0.45, now + 0.016);
+          gain.gain.setValueAtTime(0.055, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.018);
+
+          if (ctx.createStereoPanner) {
+            const panner = ctx.createStereoPanner();
+            panner.pan.value = Math.max(-0.85, Math.min(0.85, pan));
+            osc.connect(gain).connect(panner).connect(ctx.destination);
+          } else {
+            osc.connect(gain).connect(ctx.destination);
+          }
+          osc.start(now);
+          osc.stop(now + 0.02);
+        }
+
+        playCarriageReturn() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(310, now);
+          osc.frequency.linearRampToValueAtTime(160, now + 0.09);
+          const lp = ctx.createBiquadFilter();
+          lp.type = "lowpass";
+          lp.frequency.value = 950;
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          osc.connect(lp).connect(gain).connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.11);
+        }
+
+        playPaperTear() {
+          const ctx = this.ensureContext();
+          if (!ctx || !this.noiseBuffer) return;
+          const now = ctx.currentTime;
+          const src = ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+
+          const bp = ctx.createBiquadFilter();
+          bp.type = "bandpass";
+          bp.frequency.setValueAtTime(2200, now);
+          bp.frequency.linearRampToValueAtTime(4200, now + 0.22);
+          bp.Q.value = 1.6;
+
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.01, now);
+          gain.gain.linearRampToValueAtTime(0.22, now + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+          src.connect(bp).connect(gain).connect(ctx.destination);
+          src.start(now);
+          src.stop(now + 0.26);
+        }
+
+        playSizzleBurst() {
+          const ctx = this.ensureContext();
+          if (!ctx || !this.noiseBuffer) return;
+          const now = ctx.currentTime;
+          const src = ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const hp = ctx.createBiquadFilter();
+          hp.type = "highpass";
+          hp.frequency.value = 3400;
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          src.connect(hp).connect(gain).connect(ctx.destination);
+          src.start(now);
+          src.stop(now + 0.2);
+        }
+
+        setCoilHum(active, highVoltage) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          if (!this.humOsc) {
+            this.humOsc = ctx.createOscillator();
+            this.humGain = ctx.createGain();
+            const lp = ctx.createBiquadFilter();
+            lp.type = "lowpass";
+            lp.frequency.value = 220;
+            this.humOsc.type = "sawtooth";
+            this.humOsc.frequency.value = 60;
+            this.humGain.gain.value = 0;
+            this.humOsc.connect(lp).connect(this.humGain).connect(ctx.destination);
+            this.humOsc.start();
+          }
+          if (active && !this.muted) {
+            this.humOsc.frequency.setTargetAtTime(highVoltage ? 120 : 60, now, 0.08);
+            this.humGain.gain.setTargetAtTime(highVoltage ? 0.075 : 0.045, now, 0.1);
+          } else {
+            this.humGain.gain.setTargetAtTime(0, now, 0.08);
+          }
+        }
+
+        playEnlightenmentChord() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const freqs = [261.63, 329.63, 392.0, 493.88, 587.33];
+          freqs.forEach((f, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(f, now + idx * 0.06);
+            gain.gain.setValueAtTime(0.001, now + idx * 0.06);
+            gain.gain.linearRampToValueAtTime(0.09, now + idx * 0.06 + 0.15);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 2.2);
+            osc.connect(gain).connect(ctx.destination);
+            osc.start(now + idx * 0.06);
+            osc.stop(now + 2.25);
+          });
+        }
+      }
+
+      const audio = new SoundEngine();
+
+      // =========================================================================
+      // STATE & DOM ELEMENTS
+      // =========================================================================
+      const state = {
+        dial: 6,
+        crumbSensor: true,
+        radicalHonesty: false,
+        highVoltage: false,
+        crumbs: 78,
+        trayOpen: false,
+        leverDown: false,
+        heating: false,
+        printing: false,
+        audits: 0,
+        pinholeClicks: 0,
+        badgeClicks: 0,
+        tempC: 42,
+        dreadPct: 34,
+        enlightened: false,
+        printQueue: [],
+        activeTimer: null
+      };
+
+      const el = {
+        hudStateText: document.getElementById("hud-state-text"),
+        hudAuditLed: document.getElementById("hud-audit-led"),
+        auditCount: document.getElementById("audit-count"),
+        muteBtn: document.getElementById("mute-btn"),
+        muteIcon: document.getElementById("mute-icon"),
+        muteLabel: document.getElementById("mute-label"),
+        assetBadge: document.getElementById("asset-badge"),
+        specimenStatus: document.getElementById("specimen-status"),
+        ledCrumb: document.getElementById("led-crumb"),
+        ledDread: document.getElementById("led-dread"),
+        ledRegret: document.getElementById("led-regret"),
+        ledFuse: document.getElementById("led-fuse"),
+        ledSoul: document.getElementById("led-soul"),
+        toasterWrap: document.getElementById("toaster-wrap"),
+        toastLeft: document.getElementById("toast-left"),
+        toastRight: document.getElementById("toast-right"),
+        charLeft: document.getElementById("char-left"),
+        charRight: document.getElementById("char-right"),
+        faceLeft: document.getElementById("face-left"),
+        faceRight: document.getElementById("face-right"),
+        toasterEmblem: document.getElementById("toaster-emblem"),
+        voltagePlate: document.getElementById("voltage-plate"),
+        crumbTray: document.getElementById("crumb-tray"),
+        crumbPct: document.getElementById("crumb-pct"),
+        leverTrack: document.getElementById("lever-track"),
+        leverKnob: document.getElementById("lever-knob"),
+        valTemp: document.getElementById("val-temp"),
+        valDread: document.getElementById("val-dread"),
+        voltageReadout: document.getElementById("voltage-readout"),
+        dialOuter: document.getElementById("dial-outer"),
+        dialTicks: document.getElementById("dial-ticks"),
+        dialKnob: document.getElementById("dial-knob"),
+        dialReadout: document.getElementById("dial-readout"),
+        dialMinus: document.getElementById("dial-minus"),
+        dialPlus: document.getElementById("dial-plus"),
+        swCrumb: document.getElementById("sw-crumb"),
+        swCrumbState: document.getElementById("sw-crumb-state"),
+        swHonesty: document.getElementById("sw-honesty"),
+        swHonestyState: document.getElementById("sw-honesty-state"),
+        swVoltage: document.getElementById("sw-voltage"),
+        swVoltageState: document.getElementById("sw-voltage-state"),
+        runDiagBtn: document.getElementById("run-diag-btn"),
+        ejectBtn: document.getElementById("eject-btn"),
+        purgeBtn: document.getElementById("purge-btn"),
+        pinholeBtn: document.getElementById("pinhole-btn"),
+        printerStatus: document.getElementById("printer-status"),
+        printhead: document.getElementById("printhead"),
+        paperSheet: document.getElementById("paper-sheet"),
+        feedBtn: document.getElementById("feed-btn"),
+        tearBtn: document.getElementById("tear-btn"),
+        scopeCanvas: document.getElementById("scope-canvas"),
+        fxCanvas: document.getElementById("fx-canvas")
+      };
+
+      // =========================================================================
+      // EXISTENTIAL DIAGNOSTIC COPY CORPUS
+      // =========================================================================
+      const DIAL_LABELS = {
+        1: "LVL 1 // WARM DENIAL",
+        2: "LVL 2 // PALE ANXIETY",
+        3: "LVL 3 // LIGHT CRITIQUE",
+        4: "LVL 4 // LUKEWARM REGRET",
+        5: "LVL 5 // GOLDEN DOUBT",
+        6: "LVL 6 // MILD DREAD",
+        7: "LVL 7 // CRISP SPIRAL",
+        8: "LVL 8 // BURNT AMBITIONS",
+        9: "LVL 9 // CARBONIZED EGO",
+        10: "LVL 10 // ASHES OF YOUTH",
+        11: "LVL 11 // EGO DEATH"
+      };
+
+      const OBSERVATIONS_LOW = [
+        "COIL CHECK: Tepid warmth. Much like your enthusiasm for Monday standups.",
+        "THERMAL SCAN: Bread remains pale and indecisive, echoing 14 open browser tabs.",
+        "VOLTAGE LOG: Barely enough energy to brown sourdough or answer a text.",
+        "SURFACE PROBE: Low char detected. Suspect chronic avoidance of conflict."
+      ];
+
+      const OBSERVATIONS_MID = [
+        "COIL CHECK: Optimal crispness. Unlike your sleep schedule since 2019.",
+        "CRUMB AUDIT: Found 64% burnt rye and 36% abandoned gym memberships.",
+        "RESISTANCE TEST: Nichrome coils humming at the exact pitch of 3 AM overthinking.",
+        "THERMAL LOG: You bought fresh spinach again. Both of us know how this ends."
+      ];
+
+      const OBSERVATIONS_HIGH = [
+        "CRITICAL: Heating element hotter than your unread Slack notifications.",
+        "CARBON ALERT: Toast resembles your 5-year career plan—mostly smoke.",
+        "THERMAL RUNAWAY: Why are you running diagnostics on a burnt toaster right now?",
+        "INTEGRITY FAIL: Smoke detector is judging you silently from the hallway."
+      ];
+
+      const HONESTY_DIAGNOSES = [
+        "PSYCH PROFILE: You confuse 'checking email' with 'accomplishing something.'",
+        "LIFE AUDIT: 47 unread newsletters. Zero read. Still subscribed.",
+        "EXISTENTIAL FAULT: You said 'let me circle back' in 2023 and never returned.",
+        "MORAL TELEMETRY: Downloading productivity apps does not count as productivity.",
+        "SOUL DIAGNOSTIC: Buying an expensive mug will not fix the morning.",
+        "CAREER SCAN: Your desktop has a folder named 'New Folder (4)' containing hopes."
+      ];
+
+      const CORPORATE_VERDICTS = [
+        "RECOMMENDATION: Hydrate, close 28 tabs, and forgive the sourdough.",
+        "VERDICT: PASS WITH MINOR CHAR // SCHEDULE MANDATORY NAP.",
+        "ACTION ITEM: Stop blaming the toaster for systemic macroeconomic dread.",
+        "AUDIT RESULT: COMPLIANT (BARELY) // DO NOT UNPLUG SENTIENT APPLIANCE.",
+        "DISPOSITION: APPROVED FOR ONE (1) EXTRA BUTTER APPLICATION."
+      ];
+
+      function pick(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      // =========================================================================
+      // PARTICLE SYSTEM (Smoke, Sparks, Golden Enlightenment Motes)
+      // =========================================================================
+      const fxCtx = el.fxCanvas.getContext("2d");
+      const particles = [];
+
+      function resizeFxCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        el.fxCanvas.width = Math.floor(window.innerWidth * dpr);
+        el.fxCanvas.height = Math.floor(window.innerHeight * dpr);
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener("resize", resizeFxCanvas);
+      resizeFxCanvas();
+
+      function spawnParticle(type) {
+        const rect = el.toasterWrap.getBoundingClientRect();
+        if (!rect.width) return;
+        const x = rect.left + rect.width * (0.28 + Math.random() * 0.42);
+        const y = rect.top + 8;
+
+        if (type === "smoke") {
+          particles.push({
+            type,
+            x,
+            y,
+            vx: (Math.random() - 0.5) * 0.7,
+            vy: -0.9 - Math.random() * 1.1,
+            size: 7 + Math.random() * 10,
+            alpha: 0.45,
+            life: 1,
+            decay: 0.011 + Math.random() * 0.008
+          });
+        } else if (type === "spark") {
+          particles.push({
+            type,
+            x,
+            y: y + 6,
+            vx: (Math.random() - 0.5) * 3.8,
+            vy: -2.4 - Math.random() * 3.2,
+            size: 2 + Math.random() * 2.5,
+            alpha: 1,
+            life: 1,
+            decay: 0.03 + Math.random() * 0.02,
+            color: state.enlightened ? "#7ef9ff" : "#ff9b26"
+          });
+        } else if (type === "crumb") {
+          const trayRect = el.crumbTray.getBoundingClientRect();
+          particles.push({
+            type,
+            x: trayRect.left + trayRect.width * Math.random(),
+            y: trayRect.top + 8,
+            vx: (Math.random() - 0.5) * 2.2,
+            vy: 1.1 + Math.random() * 2.1,
+            size: 2 + Math.random() * 2.5,
+            alpha: 0.95,
+            life: 1,
+            decay: 0.025
+          });
+        }
+      }
+
+      // =========================================================================
+      // OSCILLOSCOPE + PARTICLE RENDER LOOP
+      // =========================================================================
+      const scopeCtx = el.scopeCanvas.getContext("2d");
+      let scopePhase = 0;
+
+      function renderLoop() {
+        // 1. Oscilloscope waveform
+        const w = el.scopeCanvas.width;
+        const h = el.scopeCanvas.height;
+        scopeCtx.fillStyle = "#08120f";
+        scopeCtx.fillRect(0, 0, w, h);
+
+        scopeCtx.strokeStyle = "rgba(56, 229, 77, 0.14)";
+        scopeCtx.lineWidth = 1;
+        scopeCtx.beginPath();
+        scopeCtx.moveTo(0, h / 2);
+        scopeCtx.lineTo(w, h / 2);
+        scopeCtx.stroke();
+
+        const amp = state.heating ? (state.highVoltage ? 16 : 11) : state.printing ? 9 : 3.5;
+        const freq = state.heating ? (state.highVoltage ? 0.14 : 0.085) : 0.04;
+        scopePhase += state.heating ? 0.28 : 0.11;
+
+        scopeCtx.strokeStyle = state.enlightened
+          ? "#ffd859"
+          : state.dreadPct >= 80
+          ? "#ff5044"
+          : "#38e54d";
+        scopeCtx.lineWidth = 2;
+        scopeCtx.beginPath();
+        for (let x = 0; x < w; x += 2) {
+          const jitter = (state.heating || state.printing) ? (Math.random() - 0.5) * 3.5 : 0;
+          const y = h / 2 + Math.sin(x * freq + scopePhase) * amp + jitter;
+          if (x === 0) scopeCtx.moveTo(x, y);
+          else scopeCtx.lineTo(x, y);
+        }
+        scopeCtx.stroke();
+
+        // 2. Particles
+        fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        if (state.heating && Math.random() < (state.dial >= 8 ? 0.45 : 0.2)) {
+          spawnParticle("smoke");
+        }
+        if ((state.heating && state.dial >= 9 && Math.random() < 0.22) || (state.enlightened && Math.random() < 0.35)) {
+          spawnParticle("spark");
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.life -= p.decay;
+          if (p.type === "smoke") {
+            p.size += 0.22;
+            p.vx += (Math.random() - 0.5) * 0.08;
+          } else if (p.type === "spark" || p.type === "crumb") {
+            p.vy += 0.12;
+          }
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          fxCtx.save();
+          fxCtx.globalAlpha = p.alpha * p.life;
+          if (p.type === "smoke") {
+            fxCtx.fillStyle = state.enlightened ? "rgba(255, 232, 160, 0.45)" : "rgba(180, 182, 188, 0.42)";
+            fxCtx.beginPath();
+            fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            fxCtx.fill();
+          } else if (p.type === "spark") {
+            fxCtx.fillStyle = p.color;
+            fxCtx.fillRect(p.x, p.y, p.size, p.size);
+          } else {
+            fxCtx.fillStyle = "#5b3b1a";
+            fxCtx.fillRect(p.x, p.y, p.size, p.size);
+          }
+          fxCtx.restore();
+        }
+
+        requestAnimationFrame(renderLoop);
+      }
+      requestAnimationFrame(renderLoop);
+
+      // =========================================================================
+      // ROTARY BROWNING REGRET DIAL SETUP
+      // =========================================================================
+      function buildDialTicks() {
+        const radius = 48;
+        const cx = 56;
+        const cy = 56;
+        for (let i = 1; i <= 11; i++) {
+          const angleDeg = -135 + ((i - 1) / 10) * 270;
+          const rad = ((angleDeg - 90) * Math.PI) / 180;
+          const x = cx + Math.cos(rad) * radius;
+          const y = cy + Math.sin(rad) * radius;
+          const tick = document.createElement("div");
+          tick.className = "dial-tick-num" + (i === 11 ? " max11" : "");
+          tick.textContent = String(i);
+          tick.style.left = `${x}px`;
+          tick.style.top = `${y}px`;
+          el.dialTicks.appendChild(tick);
+        }
+      }
+      buildDialTicks();
+
+      function setDial(val, playSound = true) {
+        const clamped = Math.max(1, Math.min(11, Math.round(val)));
+        if (clamped !== state.dial && playSound) {
+          audio.playDialTick(clamped);
+        }
+        state.dial = clamped;
+        const deg = -135 + ((clamped - 1) / 10) * 270;
+        el.dialKnob.style.transform = `rotate(${deg}deg)`;
+        el.dialKnob.setAttribute("aria-valuenow", String(clamped));
+        el.dialReadout.textContent = DIAL_LABELS[clamped];
+        updateTelemetryUI();
+      }
+
+      // Pointer drag on rotary dial
+      let draggingDial = false;
+      function updateDialFromPointer(clientX, clientY) {
+        const rect = el.dialOuter.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let deg = (Math.atan2(clientY - cy, clientX - cx) * 180) / Math.PI + 90;
+        if (deg > 180) deg -= 360;
+        deg = Math.max(-135, Math.min(135, deg));
+        const val = 1 + ((deg + 135) / 270) * 10;
+        setDial(val);
+      }
+
+      el.dialOuter.addEventListener("pointerdown", (e) => {
+        audio.ensureContext();
+        draggingDial = true;
+        el.dialOuter.setPointerCapture(e.pointerId);
+        updateDialFromPointer(e.clientX, e.clientY);
+      });
+      el.dialOuter.addEventListener("pointermove", (e) => {
+        if (!draggingDial) return;
+        updateDialFromPointer(e.clientX, e.clientY);
+      });
+      el.dialOuter.addEventListener("pointerup", () => { draggingDial = false; });
+      el.dialOuter.addEventListener("pointercancel", () => { draggingDial = false; });
+
+      el.dialMinus.addEventListener("click", () => { audio.ensureContext(); setDial(state.dial - 1); });
+      el.dialPlus.addEventListener("click", () => { audio.ensureContext(); setDial(state.dial + 1); });
+
+      // =========================================================================
+      // UI & TELEMETRY SYNCHRONIZATION
+      // =========================================================================
+      function updateTelemetryUI() {
+        const baseTemp = state.heating ? 145 + state.dial * 18 + (state.highVoltage ? 55 : 0) : 34 + state.dial * 2;
+        state.tempC = baseTemp;
+
+        let dread = 10 + state.dial * 6 + (state.crumbSensor ? Math.round(state.crumbs * 0.25) : 0);
+        if (state.radicalHonesty) dread += 18;
+        if (state.highVoltage) dread += 14;
+        if (state.enlightened) dread = 0;
+        state.dreadPct = Math.min(100, dread);
+
+        el.valTemp.textContent = `${state.tempC}°C`;
+        el.specimenStatus.textContent = `TEMP: ${state.tempC}°C`;
+        el.valDread.textContent = state.enlightened ? "0% (ZEN)" : `${state.dreadPct}%`;
+
+        const vText = state.highVoltage ? "240V OVERCLOCK" : "110V AC";
+        el.voltageReadout.textContent = `BUS: ${vText}`;
+        el.voltagePlate.textContent = state.highVoltage ? "240V // DANGER" : "110V // CHARRED";
+
+        // Toast char & expressions
+        const charOpacity = Math.min(0.95, 0.1 + (state.dial - 1) * 0.082);
+        el.charLeft.style.opacity = charOpacity;
+        el.charRight.style.opacity = charOpacity;
+
+        if (state.enlightened) {
+          el.faceLeft.textContent = "✦ ‿ ✦";
+          el.faceRight.textContent = "✦ ‿ ✦";
+        } else if (state.heating) {
+          el.faceLeft.textContent = "> _ <";
+          el.faceRight.textContent = "° Д °";
+        } else if (state.dial >= 9) {
+          el.faceLeft.textContent = "x _ x";
+          el.faceRight.textContent = "✖ _ ✖";
+        } else if (state.dial >= 6) {
+          el.faceLeft.textContent = "¬ _ ¬";
+          el.faceRight.textContent = "• _ •;";
+        } else {
+          el.faceLeft.textContent = "• _ •";
+          el.faceRight.textContent = "• ‿ •";
+        }
+
+        // LED Warning Matrix
+        const crumbDanger = state.crumbSensor && state.crumbs >= 60;
+        el.ledCrumb.classList.toggle("on", crumbDanger);
+        el.ledCrumb.classList.toggle("blink", crumbDanger && state.crumbs >= 75);
+
+        el.ledDread.classList.toggle("on", state.dreadPct >= 45);
+        el.ledDread.classList.toggle("blink", state.dreadPct >= 75);
+
+        const regretOverload = state.dial >= 9 || state.dreadPct >= 88;
+        el.ledRegret.classList.toggle("on", regretOverload);
+        el.ledRegret.classList.toggle("blink", regretOverload);
+
+        el.ledFuse.classList.toggle("on", !state.highVoltage || !state.heating);
+        el.ledSoul.classList.toggle("on", state.enlightened);
+        el.ledSoul.classList.toggle("blink", state.enlightened);
+
+        document.body.classList.toggle("alarm-active", regretOverload && state.heating && !state.enlightened);
+        el.toasterWrap.classList.toggle("heating", state.heating);
+        el.toasterWrap.classList.toggle("rattling", state.heating && state.highVoltage);
+
+        el.crumbPct.textContent = `${state.crumbs}% REGRETS`;
+        el.auditCount.textContent = String(state.audits);
+      }
+
+      // =========================================================================
+      // TOGGLE SWITCHES & CRUMB TRAY
+      // =========================================================================
+      function bindSwitch(card, key, stateEl, onText, offText) {
+        const flip = () => {
+          audio.ensureContext();
+          audio.playRelayClunk(state[key] ? 140 : 195);
+          state[key] = !state[key];
+          card.classList.toggle("active", state[key]);
+          card.setAttribute("aria-checked", String(state[key]));
+          stateEl.textContent = state[key] ? onText : offText;
+          if (state.heating) audio.setCoilHum(true, state.highVoltage);
+          updateTelemetryUI();
+        };
+        card.addEventListener("click", flip);
+        card.addEventListener("keydown", (e) => {
+          if (e.key === " " || e.key === "Enter") {
+            e.preventDefault();
+            flip();
+          }
+        });
+      }
+
+      bindSwitch(el.swCrumb, "crumbSensor", el.swCrumbState, "ARMED", "BYPASSED");
+      bindSwitch(el.swHonesty, "radicalHonesty", el.swHonestyState, "HONESTY", "DENIAL");
+      bindSwitch(el.swVoltage, "highVoltage", el.swVoltageState, "240V", "110V");
+
+      el.crumbTray.addEventListener("click", () => {
+        audio.ensureContext();
+        audio.playRelayClunk(125);
+        state.trayOpen = !state.trayOpen;
+        el.crumbTray.classList.toggle("pulled", state.trayOpen);
+        if (state.trayOpen) {
+          for (let i = 0; i < 6; i++) spawnParticle("crumb");
+          enqueueSlip([
+            { text: ">> CRUMB TRAY PROBE: " + state.crumbs + "% CARBONIZED SOURDOUGH.", cls: "warn" },
+            { text: "   OBSERVATION: Crumbs date back to Q3 Fiscal Denial." }
+          ]);
+        }
+      });
+
+      el.purgeBtn.addEventListener("click", () => {
+        audio.ensureContext();
+        audio.playSizzleBurst();
+        audio.playRelayClunk(220);
+        for (let i = 0; i < 14; i++) spawnParticle("crumb");
+        state.crumbs = Math.max(4, Math.floor(Math.random() * 14));
+        state.trayOpen = false;
+        el.crumbTray.classList.remove("pulled");
+        updateTelemetryUI();
+        enqueueSlip([
+          { text: ">> CRUMB PURGE EXECUTED. EMOTIONAL BAGGAGE REDUCED TO " + state.crumbs + "%.", cls: "bold" }
+        ]);
+      });
+
+      // =========================================================================
+      // TOASTER LEVER & HEATING CYCLE
+      // =========================================================================
+      function setLeverDown(down) {
+        if (down === state.leverDown) return;
+        state.leverDown = down;
+        el.leverKnob.classList.toggle("locked", down);
+        el.leverKnob.textContent = down ? "LOCK" : "PUSH";
+        el.toastLeft.classList.toggle("depressed", down);
+        el.toastRight.classList.toggle("depressed", down);
+        el.toastLeft.classList.toggle("popped", !down);
+        el.toastRight.classList.toggle("popped", !down);
+      }
+
+      function ejectToast(manual = true) {
+        if (state.activeTimer) {
+          clearTimeout(state.activeTimer);
+          state.activeTimer = null;
+        }
+        state.heating = false;
+        audio.setCoilHum(false, state.highVoltage);
+        setLeverDown(false);
+        audio.playSpringPop();
+        for (let i = 0; i < 5; i++) spawnParticle("spark");
+        el.hudStateText.textContent = "IDLE // TOAST EJECTED";
+        el.runDiagBtn.classList.remove("running");
+        updateTelemetryUI();
+        if (manual) {
+          enqueueSlip([
+            { text: ">> MANUAL EJECT TRIGGERED. PREMATURE AVOIDANCE LOGGED.", cls: "warn" }
+          ]);
+        }
+      }
+
+      // Lever click / drag
+      let leverStartY = null;
+      el.leverKnob.addEventListener("pointerdown", (e) => {
+        audio.ensureContext();
+        leverStartY = e.clientY;
+        el.leverKnob.setPointerCapture(e.pointerId);
+      });
+      el.leverKnob.addEventListener("pointerup", (e) => {
+        if (leverStartY === null) return;
+        const dy = e.clientY - leverStartY;
+        leverStartY = null;
+        if (!state.leverDown && dy >= -8) {
+          runDiagnosticSequence();
+        } else if (state.leverDown && dy < -10) {
+          ejectToast(true);
+        } else if (!state.leverDown) {
+          runDiagnosticSequence();
+        }
+      });
+
+      el.ejectBtn.addEventListener("click", () => {
+        audio.ensureContext();
+        ejectToast(true);
+      });
+
+      // =========================================================================
+      // DIAGNOSTIC EXECUTION & EASTER EGG (ISO-9001 SOUL AUDIT)
+      // =========================================================================
+      function triggerEnlightenment() {
+        state.enlightened = true;
+        document.body.classList.add("enlightened");
+        audio.playEnlightenmentChord();
+        for (let i = 0; i < 24; i++) spawnParticle("spark");
+        updateTelemetryUI();
+
+        enqueueSlip([
+          { text: "========================================", cls: "bold" },
+          { text: "★ PROTOCOL OMEGA: ISO-9001 SOUL AUDIT ★", cls: "bold" },
+          { text: "  COSMIC TOAST ENLIGHTENMENT ACHIEVED", cls: "verdict" },
+          { text: "----------------------------------------" },
+          { text: "DIAGNOSIS: You pushed an appliance to 11." },
+          { text: "FINDING  : Neither you nor the bread is broken;" },
+          { text: "           the calendar is merely too loud." },
+          { text: "STATUS   : ADEQUATELY CRISPY (CERTIFIED)" , cls: "verdict" },
+          { text: "========================================", cls: "bold" }
+        ], true);
+      }
+
+      function runDiagnosticSequence() {
+        audio.ensureContext();
+        if (state.heating) return;
+
+        // Check hidden combo: Dial 11 + Honesty + 240V
+        const comboHit = state.dial === 11 && state.radicalHonesty && state.highVoltage;
+
+        state.audits += 1;
+        state.crumbs = Math.min(99, state.crumbs + (state.dial >= 7 ? 5 : 2));
+        state.heating = true;
+        setLeverDown(true);
+        audio.playRelayClunk(145);
+        audio.playBeep(740, 0.08, "square", 0.08);
+        audio.setCoilHum(true, state.highVoltage);
+
+        el.hudStateText.textContent = "TESTING // COILS ENERGIZED";
+        el.hudAuditLed.classList.add("on", "blink");
+        el.runDiagBtn.classList.add("running");
+        updateTelemetryUI();
+
+        const duration = state.highVoltage ? 1400 : 1900;
+        if (state.dial >= 8) audio.playSizzleBurst();
+
+        state.activeTimer = setTimeout(() => {
+          state.activeTimer = null;
+          state.heating = false;
+          audio.setCoilHum(false, state.highVoltage);
+          setLeverDown(false);
+          audio.playSpringPop();
+          el.hudAuditLed.classList.remove("blink");
+          el.hudStateText.textContent = "REPORT PRINTING...";
+          el.runDiagBtn.classList.remove("running");
+          updateTelemetryUI();
+
+          if (comboHit && !state.enlightened) {
+            triggerEnlightenment();
+            return;
+          }
+
+          if (state.enlightened && !comboHit) {
+            state.enlightened = false;
+            document.body.classList.remove("enlightened");
+          }
+
+          const obsPool =
+            state.dial <= 3 ? OBSERVATIONS_LOW :
+            state.dial <= 7 ? OBSERVATIONS_MID :
+            OBSERVATIONS_HIGH;
+
+          const lines = [
+            { text: `=== CORP-LABS AUDIT #${String(state.audits).padStart(4, "0")} ===`, cls: "bold" },
+            { text: `DIAL: ${DIAL_LABELS[state.dial]} | ${state.highVoltage ? "240V" : "110V"} | TEMP: ${state.tempC}C` },
+            { text: pick(obsPool), cls: state.dial >= 8 ? "warn" : "" }
+          ];
+
+          if (state.radicalHonesty) {
+            lines.push({ text: pick(HONESTY_DIAGNOSES), cls: "warn" });
+          }
+          if (state.crumbSensor && state.crumbs >= 75) {
+            lines.push({ text: `CRUMB ALERT: Tray at ${state.crumbs}%. Clean your metaphorical desk.`, cls: "warn" });
+          }
+          lines.push({ text: pick(CORPORATE_VERDICTS), cls: "verdict" });
+
+          enqueueSlip(lines, false);
+        }, duration);
+      }
+
+      el.runDiagBtn.addEventListener("click", runDiagnosticSequence);
+
+      // Pinhole + Emblem secret triggers
+      el.pinholeBtn.addEventListener("click", () => {
+        audio.ensureContext();
+        state.pinholeClicks += 1;
+        audio.playBeep(520 + state.pinholeClicks * 180, 0.07, "sine", 0.09);
+        if (state.pinholeClicks < 3) {
+          el.pinholeBtn.textContent = `CALIBRATION PINHOLE [${state.pinholeClicks}/3]`;
+        } else {
+          state.pinholeClicks = 0;
+          el.pinholeBtn.textContent = "CALIBRATION PINHOLE [OK]";
+          triggerEnlightenment();
+        }
+      });
+
+      el.toasterEmblem.addEventListener("click", () => {
+        audio.ensureContext();
+        state.badgeClicks += 1;
+        audio.playRelayClunk(260);
+        if (state.badgeClicks >= 5) {
+          state.badgeClicks = 0;
+          triggerEnlightenment();
+        } else {
+          enqueueSlip([
+            { text: `>> WARRANTY VOID CHECK (${state.badgeClicks}/5): Appliance expired in 1997.` }
+          ]);
+        }
+      });
+
+      el.assetBadge.addEventListener("click", () => {
+        audio.ensureContext();
+        audio.playBeep(980, 0.05, "square", 0.06);
+        enqueueSlip([
+          { text: ">> ASSET #TOAST-404B: DEPRECIATED VALUE -$14.20. STILL TRYING ITS BEST." }
+        ]);
+      });
+
+      // =========================================================================
+      // DOT-MATRIX PRINTER QUEUE & TYPEWRITER ANIMATION
+      // =========================================================================
+      function enqueueSlip(lines, isCosmic = false) {
+        state.printQueue.push({ lines, isCosmic });
+        if (!state.printing) {
+          processPrintQueue();
+        }
+      }
+
+      function processPrintQueue() {
+        if (state.printQueue.length === 0) {
+          state.printing = false;
+          el.printerStatus.textContent = "READY // PAPER OK";
+          el.printhead.style.left = "10px";
+          el.hudStateText.textContent = state.enlightened ? "ENLIGHTENED // ZEN" : "IDLE // STANDBY";
+          return;
+        }
+
+        state.printing = true;
+        el.printerStatus.textContent = "PRINTING // 9-PIN ACTIVE";
+        const job = state.printQueue.shift();
+
+        const entry = document.createElement("div");
+        entry.className = "slip-entry" + (job.isCosmic ? " cosmic" : "");
+        el.paperSheet.appendChild(entry);
+
+        const caret = document.createElement("span");
+        caret.className = "cursor-caret";
+
+        let lineIdx = 0;
+        let charIdx = 0;
+        let currentLineEl = null;
+
+        function stepChar() {
+          if (lineIdx >= job.lines.length) {
+            caret.remove();
+            audio.playCarriageReturn();
+            el.paperSheet.scrollTop = el.paperSheet.scrollHeight;
+            setTimeout(processPrintQueue, 120);
+            return;
+          }
+
+          const lineSpec = job.lines[lineIdx];
+          if (!currentLineEl) {
+            currentLineEl = document.createElement("div");
+            currentLineEl.className = "slip-line" + (lineSpec.cls ? " " + lineSpec.cls : "");
+            entry.appendChild(currentLineEl);
+            currentLineEl.appendChild(caret);
+          }
+
+          if (charIdx < lineSpec.text.length) {
+            const ch = lineSpec.text[charIdx];
+            caret.insertAdjacentText("beforebegin", ch);
+            const progress = charIdx / Math.max(1, lineSpec.text.length);
+            const railWidth = Math.max(60, el.printhead.parentElement.clientWidth - 48);
+            el.printhead.style.left = `${10 + progress * railWidth}px`;
+
+            if (ch !== " " && charIdx % 2 === 0) {
+              audio.playDotMatrixPin(progress * 1.4 - 0.7);
+            }
+            charIdx += 1;
+            el.paperSheet.scrollTop = el.paperSheet.scrollHeight;
+            setTimeout(stepChar, 14);
+          } else {
+            caret.remove();
+            audio.playCarriageReturn();
+            lineIdx += 1;
+            charIdx = 0;
+            currentLineEl = null;
+            setTimeout(stepChar, 45);
+          }
+        }
+
+        stepChar();
+      }
+
+      el.feedBtn.addEventListener("click", () => {
+        audio.ensureContext();
+        audio.playCarriageReturn();
+        enqueueSlip([{ text: "----------------------------------------" }]);
+      });
+
+      el.tearBtn.addEventListener("click", () => {
+        audio.ensureContext();
+        audio.playPaperTear();
+        el.paperSheet.innerHTML = "";
+        enqueueSlip([
+          { text: ">> NEW PERFORATED FORM LOADED.", cls: "bold" },
+          { text: "   AWAITING DIAGNOSTIC INPUT..." }
+        ]);
+      });
+
+      // Mute button
+      el.muteBtn.addEventListener("click", () => {
+        const muted = audio.toggleMute();
+        el.muteBtn.classList.toggle("muted", muted);
+        el.muteIcon.textContent = muted ? "🔇" : "🔊";
+        el.muteLabel.textContent = muted ? "MUTED" : "AUDIO ON";
+        if (!muted) {
+          audio.ensureContext();
+          audio.playBeep(880, 0.06, "sine", 0.07);
+        }
+      });
+
+      // Initial Boot Slip & Dial Setup
+      setDial(6, false);
+      updateTelemetryUI();
+      enqueueSlip([
+        { text: "CORP-LABS DIAGNOSTIC BOOT // UNIT #TOAST-404B", cls: "bold" },
+        { text: "SPECIMEN CONDITION: SCORCHED / EXISTENTIALLY TIRED" },
+        { text: "INSTRUCTION: ADJUST DIAL OR PUSH LEVER TO AUDIT.", cls: "verdict" }
+      ]);
+    })();
+  </script>
+
+<script>window.__BORED_AI_SLUG__="existential-toaster-diagnostic";</script>
+<script src="report-widget.js"></script>
+</body>
+</html>
